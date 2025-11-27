@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Clarity Framework Builder</title>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Custom Tailwind Config for Brand Colours -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            black: '#1A1A1A',
+                            white: '#FFFFFF',
+                            gold: '#C5A059',
+                            yellow: '#FDB813',
+                            teal: '#008080',      /* New Teal Colour */
+                            teallight: '#E6FFFA', /* Light background teal */
+                            darkgrey: '#2D2D2D',
+                            lightgrey: '#F3F4F6'
+                        }
+                    },
+                    fontFamily: {
+                        // Force Helvetica for everything, even if class says 'serif'
+                        sans: ['Helvetica', 'Arial', 'sans-serif'],
+                        serif: ['Helvetica', 'Arial', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            background-color: #FFFFFF;
+            color: #1A1A1A;
+            font-family: 'Helvetica', 'Arial', sans-serif;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FFFFFF; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #008080; /* Teal Scrollbar */
+            border-radius: 4px;
+        }
+        .glass-panel {
+            background: #FFFFFF;
+            border: 1px solid #E5E7EB;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+        input, textarea {
+            transition: all 0.3s ease;
+        }
+        input:focus, textarea:focus {
+            border-color: #008080; /* Focus Teal */
+            box-shadow: 0 0 0 2px rgba(0, 128, 128, 0.1);
+            outline: none;
+        }
+        /* Animation for Cycle */
+        @keyframes spin-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .animate-spin-slow {
+            animation: spin-slow 60s linear infinite;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- Icons as Components ---
+        const IconBrain = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/></svg>
+        );
+        const IconTriangle = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M13.73 4a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/></svg>
+        );
+        const IconCircle = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/></svg>
+        );
+        const IconList = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        );
+        const IconPlus = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        );
+        const IconTrash = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+        );
+
+        // --- Main Application ---
+
+        function App() {
+            // State
+            const [modelName, setModelName] = useState("The Clarity Method");
+            const [problem, setProblem] = useState("Complexity and Confusion");
+            const [solution, setSolution] = useState("Clear Actionable Strategy");
+            const [modelType, setModelType] = useState("pyramid"); // pyramid, cycle, path
+            const [steps, setSteps] = useState([
+                { title: "Analyse", desc: "Audit the current landscape" },
+                { title: "Build", desc: "Develop the infrastructure" },
+                { title: "Convert", desc: "Transform prospects into clients" }
+            ]);
+
+            // Handlers
+            const addStep = () => {
+                if (steps.length < 5) {
+                    setSteps([...steps, { title: "New Phase", desc: "Description" }]);
+                }
+            };
+
+            const removeStep = (index) => {
+                if (steps.length > 3) {
+                    const newSteps = [...steps];
+                    newSteps.splice(index, 1);
+                    setSteps(newSteps);
+                }
+            };
+
+            const updateStep = (index, field, value) => {
+                const newSteps = [...steps];
+                newSteps[index][field] = value;
+                setSteps(newSteps);
+            };
+
+            // Calculate Acronym
+            const acronym = steps.map(s => s.title.charAt(0).toUpperCase()).join("");
+
+            return (
+                <div className="min-h-screen bg-white text-brand-black flex flex-col font-sans">
+                    
+                    {/* Header */}
+                    <header className="border-b border-gray-200 bg-white sticky top-0 z-50 shadow-sm">
+                        <div className="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+                            <div className="flex items-center gap-3">
+                                <div className="bg-brand-teal p-2 rounded-lg text-white shadow-md">
+                                    <IconBrain className="w-6 h-6" />
+                                </div>
+                                <div>
+                                    <h1 className="text-xl font-bold tracking-wide text-brand-black uppercase">Framework Builder</h1>
+                                    <p className="text-xs text-brand-teal font-medium">Facilitating Whole-Brain Communication</p>
+                                </div>
+                            </div>
+                            <div className="hidden md:flex gap-4">
+                                <div className="flex items-center gap-2 text-sm text-gray-500">
+                                    <div className="w-2 h-2 rounded-full bg-brand-teal animate-pulse"></div>
+                                    Synthesising Logic & Visuals
+                                </div>
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* Main Content Split */}
+                    <main className="flex-1 flex flex-col md:flex-row max-w-7xl mx-auto w-full">
+                        
+                        {/* LEFT BRAIN: Logic & Inputs */}
+                        <section className="w-full md:w-1/2 p-6 md:p-10 border-r border-gray-200 overflow-y-auto bg-white">
+                            <div className="mb-8">
+                                <h2 className="text-2xl font-bold text-brand-black mb-2 flex items-center gap-2">
+                                    <span className="text-brand-teal">01.</span> Strategic Logic
+                                </h2>
+                                <p className="text-gray-500 text-sm">Define the structure. Maintain simplicity. Ensure clarity and brevity.</p>
+                            </div>
+
+                            <div className="space-y-6">
+                                {/* Core Identity */}
+                                <div className="glass-panel p-6 rounded-xl">
+                                    <label className="block text-brand-teal text-xs font-bold uppercase tracking-wider mb-2">Framework Nomenclature</label>
+                                    <input 
+                                        type="text" 
+                                        value={modelName} 
+                                        onChange={(e) => setModelName(e.target.value)}
+                                        className="w-full bg-gray-50 border border-gray-300 rounded p-3 text-brand-black placeholder-gray-400"
+                                    />
+                                </div>
+
+                                {/* Problem / Solution */}
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div className="glass-panel p-6 rounded-xl">
+                                        <label className="block text-gray-400 text-xs font-bold uppercase tracking-wider mb-2">Current Challenge</label>
+                                        <input 
+                                            type="text" 
+                                            value={problem} 
+                                            onChange={(e) => setProblem(e.target.value)}
+                                            className="w-full bg-gray-50 border border-gray-300 rounded p-3 text-sm"
+                                        />
+                                    </div>
+                                    <div className="glass-panel p-6 rounded-xl">
+                                        <label className="block text-brand-gold text-xs font-bold uppercase tracking-wider mb-2">Desired Outcome</label>
+                                        <input 
+                                            type="text" 
+                                            value={solution} 
+                                            onChange={(e) => setSolution(e.target.value)}
+                                            className="w-full bg-gray-50 border border-gray-300 rounded p-3 text-sm"
+                                        />
+                                    </div>
+                                </div>
+
+                                {/* Steps Config */}
+                                <div className="glass-panel p-6 rounded-xl">
+                                    <div className="flex justify-between items-center mb-4">
+                                        <label className="block text-brand-teal text-xs font-bold uppercase tracking-wider">Strategic Steps (Max 5)</label>
+                                        <span className="text-xs bg-brand-teal text-white px-2 py-1 rounded font-bold shadow-sm">
+                                            Acronym: {acronym}
+                                        </span>
+                                    </div>
+                                    
+                                    <div className="space-y-3">
+                                        {steps.map((step, idx) => (
+                                            <div key={idx} className="flex gap-2 items-start">
+                                                <div className="bg-brand-teal text-white w-8 h-10 flex items-center justify-center font-bold rounded mt-1 shadow-sm">
+                                                    {idx + 1}
+                                                </div>
+                                                <div className="flex-1 space-y-2">
+                                                    <input 
+                                                        type="text" 
+                                                        value={step.title}
+                                                        onChange={(e) => updateStep(idx, 'title', e.target.value)}
+                                                        placeholder="Phase Name (e.g. Audit)"
+                                                        className="w-full bg-gray-50 border border-gray-300 rounded p-2 text-sm font-bold"
+                                                    />
+                                                    <input 
+                                                        type="text" 
+                                                        value={step.desc}
+                                                        onChange={(e) => updateStep(idx, 'desc', e.target.value)}
+                                                        placeholder="Brief description"
+                                                        className="w-full bg-gray-50 border border-gray-300 rounded p-2 text-xs text-gray-500"
+                                                    />
+                                                </div>
+                                                {steps.length > 3 && (
+                                                    <button 
+                                                        onClick={() => removeStep(idx)}
+                                                        className="p-2 text-gray-400 hover:text-red-500 transition-colors mt-1"
+                                                    >
+                                                        <IconTrash className="w-4 h-4" />
+                                                    </button>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    {steps.length < 5 && (
+                                        <button 
+                                            onClick={addStep}
+                                            className="w-full mt-4 border border-dashed border-gray-300 hover:border-brand-teal text-gray-400 hover:text-brand-teal p-3 rounded flex items-center justify-center gap-2 transition-all text-sm uppercase tracking-wide font-medium"
+                                        >
+                                            <IconPlus className="w-4 h-4" /> ADD PHASE
+                                        </button>
+                                    )}
+                                </div>
+
+                                {/* The "Pitch" Script */}
+                                <div className="mt-8 border-t border-gray-100 pt-8">
+                                    <h3 className="text-lg font-bold text-brand-teal mb-3">Concise Executive Pitch</h3>
+                                    <div className="bg-brand-teallight text-brand-black p-6 rounded-lg border border-brand-teal/20 relative">
+                                        <div className="absolute -top-3 left-4 bg-brand-teal text-white px-3 py-1 text-xs font-bold uppercase tracking-wide rounded shadow-sm">Client Presentation Script</div>
+                                        <p className="italic leading-relaxed text-lg">
+                                            "Many organisations encounter difficulties with <strong className="bg-white px-1 border-b-2 border-brand-gold">{problem}</strong>. 
+                                            Our objective is to facilitate <strong className="bg-white px-1 border-b-2 border-brand-gold">{solution}</strong>. 
+                                            To achieve this, we utilise the <strong>{modelName}</strong>, which follows the <strong>{acronym}</strong> framework: 
+                                            commencing with <strong>{steps[0].title}</strong>, progressing to <strong>{steps[Math.floor(steps.length/2)].title}</strong>, 
+                                            and concluding with <strong>{steps[steps.length-1].title}</strong>."
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        {/* RIGHT BRAIN: Visualization */}
+                        <section className="w-full md:w-1/2 p-6 md:p-10 bg-brand-teallight/30 relative flex flex-col">
+                            <div className="mb-6 flex justify-between items-end">
+                                <div>
+                                    <h2 className="text-2xl font-bold text-brand-black mb-2 flex items-center gap-2">
+                                        <span className="text-brand-gold">02.</span> Visualisation
+                                    </h2>
+                                    <p className="text-gray-500 text-sm">Visual aids enhance retention. Select a model type.</p>
+                                </div>
+                                <div className="flex bg-white border border-gray-200 p-1 rounded-lg shadow-sm">
+                                    <button 
+                                        onClick={() => setModelType('pyramid')}
+                                        className={`p-2 rounded transition-colors ${modelType === 'pyramid' ? 'bg-brand-teal text-white shadow-sm' : 'text-gray-400 hover:text-brand-teal'}`}
+                                        title="Pyramid Model"
+                                    >
+                                        <IconTriangle className="w-5 h-5" />
+                                    </button>
+                                    <button 
+                                        onClick={() => setModelType('cycle')}
+                                        className={`p-2 rounded transition-colors ${modelType === 'cycle' ? 'bg-brand-teal text-white shadow-sm' : 'text-gray-400 hover:text-brand-teal'}`}
+                                        title="Cycle Model"
+                                    >
+                                        <IconCircle className="w-5 h-5" />
+                                    </button>
+                                    <button 
+                                        onClick={() => setModelType('path')}
+                                        className={`p-2 rounded transition-colors ${modelType === 'path' ? 'bg-brand-teal text-white shadow-sm' : 'text-gray-400 hover:text-brand-teal'}`}
+                                        title="Linear Path Model"
+                                    >
+                                        <IconList className="w-5 h-5" />
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Canvas Container */}
+                            <div className="flex-1 flex items-center justify-center p-4 bg-white rounded-xl border border-gray-200 shadow-xl overflow-hidden relative min-h-[500px]">
+                                
+                                {/* Background Decorative Elements */}
+                                <div className="absolute top-0 right-0 w-64 h-64 bg-brand-teal/5 rounded-full blur-3xl"></div>
+                                <div className="absolute bottom-0 left-0 w-64 h-64 bg-brand-gold/10 rounded-full blur-3xl"></div>
+
+                                {/* Actual Framework Visualization */}
+                                <div className="relative z-10 w-full max-w-md">
+                                    <h3 className="text-center text-3xl font-bold text-brand-black mb-2 tracking-tight uppercase">{modelName}</h3>
+                                    <p className="text-center text-brand-teal font-medium text-sm mb-10 tracking-widest uppercase">{acronym} Framework</p>
+
+                                    {/* DYNAMIC RENDERING BASED ON TYPE */}
+                                    
+                                    {/* 1. PYRAMID MODEL */}
+                                    {modelType === 'pyramid' && (
+                                        <div className="flex flex-col items-center justify-center gap-1">
+                                            {[...steps].reverse().map((step, idx) => {
+                                                const originalIndex = steps.length - 1 - idx;
+                                                const widthPercent = 100 - (idx * (60 / steps.length)); 
+                                                // Colors: Alternate Teal and Gold, Top is Yellow
+                                                let bgColor = '#008080'; // Default Teal
+                                                let textColor = 'white';
+                                                
+                                                if (originalIndex === steps.length - 1) {
+                                                    bgColor = '#FDB813'; // Top is Yellow
+                                                    textColor = 'black';
+                                                } else if (originalIndex % 2 !== 0) {
+                                                    bgColor = '#C5A059'; // Gold
+                                                    textColor = 'black';
+                                                }
+
+                                                return (
+                                                    <div 
+                                                        key={originalIndex}
+                                                        className="h-20 flex flex-col items-center justify-center shadow-lg transition-all duration-500 relative group"
+                                                        style={{ 
+                                                            width: `${widthPercent}%`, 
+                                                            backgroundColor: bgColor,
+                                                            color: textColor,
+                                                            clipPath: idx === steps.length - 1 ? 'polygon(50% 0, 100% 100%, 0% 100%)' : 'polygon(5% 0, 95% 0, 100% 100%, 0% 100%)',
+                                                            marginBottom: '-2px'
+                                                        }}
+                                                    >
+                                                        <div className="text-center px-4">
+                                                            <div className="font-bold uppercase tracking-wider text-sm md:text-base">{step.title}</div>
+                                                            <div className="text-[10px] opacity-80 hidden md:block">{step.desc}</div>
+                                                        </div>
+                                                        {/* Number Badge */}
+                                                        <div className="absolute left-4 w-6 h-6 rounded-full bg-white text-black text-xs flex items-center justify-center font-bold shadow-sm">
+                                                            {originalIndex + 1}
+                                                        </div>
+                                                    </div>
+                                                )
+                                            })}
+                                        </div>
+                                    )}
+
+                                    {/* 2. CYCLE MODEL */}
+                                    {modelType === 'cycle' && (
+                                        <div className="relative w-80 h-80 mx-auto">
+                                            {/* Center Hub */}
+                                            <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-24 h-24 bg-brand-teal border-4 border-white rounded-full z-20 flex flex-col items-center justify-center text-center shadow-2xl">
+                                                <span className="text-white font-bold text-2xl">{acronym}</span>
+                                            </div>
+
+                                            {/* Rotating Steps */}
+                                            {steps.map((step, idx) => {
+                                                const angle = (idx * (360 / steps.length)) - 90;
+                                                const radius = 130;
+                                                const x = radius * Math.cos(angle * Math.PI / 180);
+                                                const y = radius * Math.sin(angle * Math.PI / 180);
+                                                
+                                                return (
+                                                    <div 
+                                                        key={idx}
+                                                        className="absolute w-28 h-28 flex flex-col items-center justify-center text-center transition-all duration-500"
+                                                        style={{
+                                                            top: `calc(50% + ${y}px - 56px)`,
+                                                            left: `calc(50% + ${x}px - 56px)`,
+                                                        }}
+                                                    >
+                                                        <div className="w-12 h-12 rounded-full bg-white border-2 border-brand-gold flex items-center justify-center text-brand-black font-bold text-lg mb-2 shadow-lg z-10 relative">
+                                                            {step.title.charAt(0)}
+                                                            <div className="absolute -top-1 -right-1 w-5 h-5 bg-brand-teal text-white text-xs rounded-full flex items-center justify-center">
+                                                                {idx + 1}
+                                                            </div>
+                                                        </div>
+                                                        <span className="text-brand-teal font-bold text-sm uppercase bg-white/80 px-2 rounded shadow-sm backdrop-blur-sm border border-gray-100">{step.title}</span>
+                                                    </div>
+                                                );
+                                            })}
+                                            
+                                            {/* Connecting Ring */}
+                                            <svg className="absolute top-0 left-0 w-full h-full pointer-events-none opacity-20 animate-spin-slow">
+                                                <circle cx="50%" cy="50%" r="130" fill="none" stroke="#008080" strokeWidth="2" strokeDasharray="10 5" />
+                                            </svg>
+                                        </div>
+                                    )}
+
+                                    {/* 3. PATH MODEL */}
+                                    {modelType === 'path' && (
+                                        <div className="flex flex-col gap-4 relative">
+                                            {/* Vertical Line */}
+                                            <div className="absolute left-6 top-4 bottom-4 w-1 bg-gradient-to-b from-brand-teal to-brand-gold z-0"></div>
+                                            
+                                            {steps.map((step, idx) => (
+                                                <div key={idx} className="relative z-10 flex items-center gap-4 group">
+                                                    {/* Node */}
+                                                    <div className={`w-12 h-12 rounded-full border-4 flex items-center justify-center font-bold text-lg transition-colors duration-300 shadow-md
+                                                        ${idx === 0 ? 'bg-brand-teal border-white text-white' : 
+                                                          idx === steps.length - 1 ? 'bg-brand-yellow border-white text-black' : 
+                                                          'bg-white border-brand-gold text-brand-gold'}
+                                                    `}>
+                                                        {idx + 1}
+                                                    </div>
+                                                    
+                                                    {/* Card */}
+                                                    <div className="flex-1 bg-white text-brand-black p-4 rounded-r-xl border-l-4 border-l-brand-teal shadow-md transform transition-transform group-hover:translate-x-2 border border-gray-100">
+                                                        <h4 className="font-bold uppercase tracking-wider text-sm text-brand-teal">{step.title}</h4>
+                                                        <p className="text-xs text-gray-500 mt-1">{step.desc}</p>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* Footer of Canvas */}
+                                <div className="absolute bottom-4 right-4 flex items-center gap-2 opacity-70">
+                                    <div className="w-3 h-3 bg-brand-teal rounded-full"></div>
+                                    <div className="w-3 h-3 bg-brand-gold rounded-full"></div>
+                                    <div className="w-3 h-3 bg-brand-yellow rounded-full"></div>
+                                    <span className="text-[10px] uppercase tracking-widest text-brand-teal ml-2">Generated Model</span>
+                                </div>
+                            </div>
+                        </section>
+                    </main>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
